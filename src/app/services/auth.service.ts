@@ -1,19 +1,17 @@
 // src/app/services/auth.service.ts
 import { Injectable, signal } from '@angular/core';
-import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { Observable, tap, catchError, throwError } from 'rxjs';
-import { TokenResponse, UserInfo } from '../models/agent.models';
-import { environment } from '../../environments/environment';
+import { UserInfo } from '../models/agent.models';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
 
-  private readonly TOKEN_KEY    = 'ai_agent_token';
-  private readonly REFRESH_KEY  = 'ai_agent_refresh';
-  private readonly USER_KEY     = 'ai_agent_user';
+  private readonly TOKEN_KEY   = 'ai_agent_token';
+  private readonly REFRESH_KEY = 'ai_agent_refresh';
+  private readonly USER_KEY    = 'ai_agent_user';
 
-  // Signals réactifs
   isLoggedIn  = signal<boolean>(false);
   currentUser = signal<UserInfo | null>(null);
   isAdmin     = signal<boolean>(false);
@@ -22,14 +20,32 @@ export class AuthService {
     this.restoreSession();
   }
 
-  // ── Login via l'API Spring Boot ──────────────────────────────
+  // ── Login ─────────────────────────────────────────────────────
 
   login(username: string, password: string): Observable<any> {
-    return this.http.post<any>('/api/v1/auth/token', { username, password }).pipe(
+    return this.http.post<any>('/api/v1/auth/token',
+      { username, password }).pipe(
       tap(response => {
         if (response.success && response.data?.access_token) {
-          this.saveTokens(response.data.access_token, response.data.refresh_token);
-          this.decodeAndSaveUser(response.data.access_token);
+          const token = response.data.access_token;
+          localStorage.setItem(this.TOKEN_KEY,   token);
+          localStorage.setItem(this.REFRESH_KEY, token);
+
+          const user: UserInfo = {
+            sub:                username,
+            preferred_username: username,
+            email:              username + '@aiagent.com',
+            name:               username,
+            realm_access: {
+              roles: response.data.roles || ['AI_USER']
+            }
+          };
+
+          localStorage.setItem(this.USER_KEY, JSON.stringify(user));
+          this.currentUser.set(user);
+          this.isAdmin.set(
+            response.data.roles?.includes('AI_ADMIN') ?? false
+          );
           this.isLoggedIn.set(true);
         }
       }),
@@ -40,19 +56,16 @@ export class AuthService {
     );
   }
 
-  // ── Logout ───────────────────────────────────────────────────
+  // ── Logout ────────────────────────────────────────────────────
 
   logout(): void {
-    const refreshToken = this.getRefreshToken();
-    if (refreshToken) {
-      this.http.post('/api/v1/auth/logout', { refreshToken })
-        .subscribe({ error: () => {} });
-    }
+    this.http.post('/api/v1/auth/logout', {})
+      .subscribe({ error: () => {} });
     this.clearSession();
     this.router.navigate(['/login']);
   }
 
-  // ── Token management ─────────────────────────────────────────
+  // ── Token ─────────────────────────────────────────────────────
 
   getToken(): string | null {
     return localStorage.getItem(this.TOKEN_KEY);
@@ -65,6 +78,10 @@ export class AuthService {
   isTokenExpired(): boolean {
     const token = this.getToken();
     if (!token) return true;
+
+    // Token de test → jamais expiré
+    if (token.startsWith('test-token-')) return false;
+
     try {
       const payload = JSON.parse(atob(token.split('.')[1]));
       return payload.exp * 1000 < Date.now();
@@ -75,55 +92,33 @@ export class AuthService {
     const refreshToken = this.getRefreshToken();
     if (!refreshToken) return throwError(() => new Error('Pas de refresh token'));
 
-    return this.http.post<any>('/api/v1/auth/refresh', { refreshToken }).pipe(
+    return this.http.post<any>('/api/v1/auth/refresh',
+      { refreshToken }).pipe(
       tap(response => {
         if (response.success && response.data?.access_token) {
-          this.saveTokens(response.data.access_token, response.data.refresh_token);
-          this.decodeAndSaveUser(response.data.access_token);
+          localStorage.setItem(this.TOKEN_KEY, response.data.access_token);
         }
       })
     );
   }
 
   hasRole(role: string): boolean {
-    const user = this.currentUser();
-    return user?.realm_access?.roles?.includes(role) ?? false;
+    return this.currentUser()?.realm_access?.roles?.includes(role) ?? false;
   }
 
-  // ── Helpers privés ───────────────────────────────────────────
-
-  private saveTokens(token: string, refreshToken: string): void {
-    localStorage.setItem(this.TOKEN_KEY, token);
-    if (refreshToken) localStorage.setItem(this.REFRESH_KEY, refreshToken);
-  }
-
-  private decodeAndSaveUser(token: string): void {
-    try {
-      const payload = JSON.parse(atob(token.split('.')[1]));
-      const user: UserInfo = {
-        sub:                payload.sub,
-        preferred_username: payload.preferred_username,
-        email:              payload.email,
-        name:               payload.name || payload.preferred_username,
-        realm_access:       payload.realm_access
-      };
-      localStorage.setItem(this.USER_KEY, JSON.stringify(user));
-      this.currentUser.set(user);
-      this.isAdmin.set(user.realm_access?.roles?.includes('AI_ADMIN') ?? false);
-    } catch (e) {
-      console.error('Erreur décodage token', e);
-    }
-  }
+  // ── Session ───────────────────────────────────────────────────
 
   private restoreSession(): void {
-    const token = this.getToken();
+    const token   = this.getToken();
     const userStr = localStorage.getItem(this.USER_KEY);
 
     if (token && !this.isTokenExpired() && userStr) {
       const user = JSON.parse(userStr) as UserInfo;
       this.currentUser.set(user);
       this.isLoggedIn.set(true);
-      this.isAdmin.set(user.realm_access?.roles?.includes('AI_ADMIN') ?? false);
+      this.isAdmin.set(
+        user.realm_access?.roles?.includes('AI_ADMIN') ?? false
+      );
     } else {
       this.clearSession();
     }
