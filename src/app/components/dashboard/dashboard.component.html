@@ -1,0 +1,151 @@
+<!-- src/app/components/dashboard/dashboard.component.html -->
+<div class="dashboard fade-in">
+
+  <!-- Header -->
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">
+        <span class="title-prefix">~/</span> Dashboard
+      </h1>
+      <p class="page-subtitle">
+        Bienvenue, <span class="text-accent text-mono">{{ authService.currentUser()?.preferred_username }}</span>
+      </p>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-ghost btn-sm" (click)="checkServer()">
+        ↻ Vérifier le serveur
+      </button>
+    </div>
+  </div>
+
+  <!-- Statut serveur -->
+  <div class="server-status" [class]="'status-' + serverStatus()">
+    <div class="status-dot"></div>
+    <span class="status-label">
+      @switch (serverStatus()) {
+        @case ('checking') { Vérification du serveur... }
+        @case ('up')       { Spring Boot API opérationnelle · :8080 }
+        @case ('down')     { Serveur inaccessible · Vérifiez que Spring Boot tourne }
+      }
+    </span>
+  </div>
+
+  <!-- Stats Cards -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-icon" style="color: var(--accent)">◈</div>
+      <div class="stat-value">{{ totalRequests }}</div>
+      <div class="stat-label">Requêtes (session)</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon" style="color: var(--green)">✓</div>
+      <div class="stat-value">{{ successRate }}</div>
+      <div class="stat-label">Taux de succès</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon" style="color: var(--amber)">⏱</div>
+      <div class="stat-value">{{ avgTime }}</div>
+      <div class="stat-label">Temps moyen</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon" style="color: var(--purple)">⚿</div>
+      <div class="stat-value">
+        @if (authService.isAdmin()) {
+          <span class="text-purple">ADMIN</span>
+        } @else {
+          <span class="text-accent">USER</span>
+        }
+      </div>
+      <div class="stat-label">Niveau d'accès</div>
+    </div>
+  </div>
+
+  <!-- Actions rapides -->
+  <div class="section-title">Actions rapides</div>
+  <div class="actions-grid">
+
+    <a routerLink="/ask" class="action-card">
+      <div class="action-icon" style="color: var(--accent)">?</div>
+      <div class="action-content">
+        <div class="action-title">Poser une question</div>
+        <div class="action-desc">Questions techniques Java, Python, Spring...</div>
+      </div>
+      <div class="action-arrow">→</div>
+    </a>
+
+    <a routerLink="/review" class="action-card">
+      <div class="action-icon" style="color: var(--green)">⌥</div>
+      <div class="action-content">
+        <div class="action-title">Analyser du code</div>
+        <div class="action-desc">Correction, optimisation, audit sécurité...</div>
+      </div>
+      <div class="action-arrow">→</div>
+    </a>
+
+    <a routerLink="/chat" class="action-card">
+      <div class="action-icon" style="color: var(--purple)">◈</div>
+      <div class="action-content">
+        <div class="action-title">Chat interactif</div>
+        <div class="action-desc">Conversation multi-tours avec l'agent IA</div>
+      </div>
+      <div class="action-arrow">→</div>
+    </a>
+
+    @if (authService.isAdmin()) {
+      <a routerLink="/admin" class="action-card action-admin">
+        <div class="action-icon" style="color: var(--amber)">⚙</div>
+        <div class="action-content">
+          <div class="action-title">Administration</div>
+          <div class="action-desc">Statistiques, audit, métriques...</div>
+        </div>
+        <div class="action-arrow">→</div>
+      </a>
+    }
+
+  </div>
+
+  <!-- Historique -->
+  @if (agentService.history().length > 0) {
+    <div class="section-header">
+      <div class="section-title">Historique de session</div>
+      <button class="btn btn-ghost btn-sm" (click)="clearHistory()">
+        Effacer
+      </button>
+    </div>
+
+    <div class="history-list">
+      @for (item of agentService.history(); track item.id) {
+        <div class="history-item">
+          <div class="history-type">
+            <span class="badge" [class]="getTypeBadge(item.type)">
+              {{ getTypeLabel(item.type) }}
+            </span>
+          </div>
+          <div class="history-content">
+            <div class="history-title">{{ item.title }}</div>
+            <div class="history-meta">
+              <span class="text-muted text-mono" style="font-size:11px">
+                {{ item.timestamp | date:'HH:mm:ss' }}
+              </span>
+              @if (item.processingMs) {
+                <span class="text-muted text-mono" style="font-size:11px">
+                  · {{ item.processingMs }}ms
+                </span>
+              }
+            </div>
+          </div>
+          <span class="badge" [class]="getStatusBadge(item.status)">
+            {{ item.status }}
+          </span>
+        </div>
+      }
+    </div>
+  } @else {
+    <div class="empty-history">
+      <div class="empty-icon">◌</div>
+      <p>Aucune requête dans cette session.</p>
+      <p class="text-muted">Commencez par poser une question ou analyser du code.</p>
+    </div>
+  }
+
+</div>

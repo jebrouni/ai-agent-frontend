@@ -1,0 +1,151 @@
+<!-- src/app/components/review/review.component.html -->
+<div class="review-page fade-in">
+  <div class="review-layout">
+
+    <!-- Panneau gauche -->
+    <div class="review-form-panel">
+
+      <div class="panel-header">
+        <h1 class="panel-title">
+          <span class="text-green">⌥</span> Code Review
+        </h1>
+        <p class="panel-subtitle">Analyse, correction et audit de code</p>
+      </div>
+
+      <!-- Type d'analyse -->
+      <div class="analysis-types">
+        @for (type of analysisTypes; track type.value) {
+          <button
+            class="type-btn"
+            [class.active]="analysisType === type.value"
+            (click)="analysisType = type.value"
+            type="button"
+          >
+            <span class="type-label">{{ type.label }}</span>
+            <span class="type-desc">{{ type.desc }}</span>
+            @if (type.value === 'SECURITE' && !authService.isAdmin()) {
+              <span class="type-lock">🔒 Admin</span>
+            }
+          </button>
+        }
+      </div>
+
+      <!-- Exemples de code -->
+      <div class="examples-section">
+        <div class="examples-label">Charger un exemple :</div>
+        <div class="d-flex gap-2">
+          <button class="example-btn" (click)="loadExample('injection')">Injection SQL</button>
+          <button class="example-btn" (click)="loadExample('npe')">NullPointerException</button>
+          <button class="example-btn" (click)="loadExample('perf')">Problème N+1</button>
+        </div>
+      </div>
+
+      <form (ngSubmit)="onSubmit()">
+
+        <!-- Langage -->
+        <div class="form-group">
+          <label class="form-label"><span class="text-green">$</span> langage *</label>
+          <select class="form-select" [(ngModel)]="language" name="language" [disabled]="loading()">
+            @for (lang of languages; track lang.value) {
+              <option [value]="lang.value">{{ lang.label }}</option>
+            }
+          </select>
+        </div>
+
+        <!-- Code -->
+        <div class="form-group">
+          <label class="form-label"><span class="text-green">$</span> code source *</label>
+          <textarea
+            class="form-control code-textarea"
+            [(ngModel)]="code"
+            name="code"
+            placeholder="Collez votre code ici..."
+            rows="12"
+            [disabled]="loading()"
+          ></textarea>
+        </div>
+
+        <!-- Description -->
+        <div class="form-group">
+          <label class="form-label"><span class="text-green">$</span> description du problème (optionnel)</label>
+          <input
+            type="text"
+            class="form-control"
+            [(ngModel)]="problemDescription"
+            name="problemDescription"
+            placeholder="La méthode plante parfois en production..."
+            [disabled]="loading()"
+          />
+        </div>
+
+        @if (error()) {
+          <div class="alert alert-error mb-2">
+            <span>⚠</span> {{ error() }}
+          </div>
+        }
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary" [disabled]="loading() || !code.trim()">
+            @if (loading()) {
+              <span class="spinner"></span> Analyse...
+            } @else {
+              <span>→</span> Analyser le code
+            }
+          </button>
+          <button type="button" class="btn btn-ghost" (click)="reset()" [disabled]="loading()">
+            ✕ Effacer
+          </button>
+        </div>
+
+      </form>
+    </div>
+
+    <!-- Panneau résultat -->
+    <div class="review-result-panel">
+
+      @if (loading()) {
+        <div class="loading-state">
+          <div class="loading-animation">
+            <div class="loading-dot"></div>
+            <div class="loading-dot"></div>
+            <div class="loading-dot"></div>
+          </div>
+          <p class="loading-text">Analyse du code en cours...</p>
+          <p class="loading-sub text-muted">Détection des bugs, failles et optimisations</p>
+        </div>
+      }
+
+      @if (result() && !loading()) {
+        <div class="result-container fade-in">
+          <div class="result-header">
+            <div class="result-meta">
+              <span class="badge" [class]="getStatusClass(result()!.status)">{{ result()!.status }}</span>
+              <span class="badge badge-info">{{ result()!.modelUsed }}</span>
+            </div>
+            <div class="result-stats">
+              <span class="stat-pill">⏱ {{ formatTime(result()!.processingMs) }}</span>
+              <span class="stat-pill">↑ {{ result()!.inputTokens }} tokens</span>
+            </div>
+          </div>
+
+          <div class="result-answer">
+            <div class="answer-toolbar">
+              <span class="answer-label text-muted text-mono">// analyse</span>
+              <button class="btn btn-ghost btn-sm" (click)="copyAnswer()">⎘ Copier</button>
+            </div>
+            <div class="answer-content markdown-content">{{ result()!.answer }}</div>
+          </div>
+        </div>
+      }
+
+      @if (!result() && !loading()) {
+        <div class="empty-result">
+          <div class="empty-icon text-green">⌥</div>
+          <p class="text-secondary">L'analyse apparaîtra ici.</p>
+          <p class="text-muted" style="font-size:12px">Collez votre code et choisissez le type d'analyse.</p>
+        </div>
+      }
+
+    </div>
+  </div>
+</div>

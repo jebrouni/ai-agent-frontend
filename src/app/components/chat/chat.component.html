@@ -1,0 +1,120 @@
+<!-- src/app/components/chat/chat.component.html -->
+<div class="chat-page fade-in">
+
+  <!-- Header -->
+  <div class="chat-header">
+    <div class="chat-header-left">
+      <span class="chat-icon text-purple">◈</span>
+      <div>
+        <h1 class="chat-title">Chat interactif</h1>
+        <p class="chat-subtitle">Conversation multi-tours avec l'agent IA</p>
+      </div>
+    </div>
+    <div class="chat-header-right">
+      <select class="form-select" style="width:140px" [(ngModel)]="language">
+        <option value="java">Java</option>
+        <option value="python">Python</option>
+        <option value="javascript">JavaScript</option>
+        <option value="typescript">TypeScript</option>
+        <option value="general">Général</option>
+      </select>
+      @if (messages().length > 0) {
+        <button class="btn btn-ghost btn-sm" (click)="clearChat()">
+          ✕ Nouvelle conversation
+        </button>
+      }
+    </div>
+  </div>
+
+  <!-- Zone messages -->
+  <div class="chat-messages">
+
+    <!-- Message de bienvenue -->
+    @if (messages().length === 0) {
+      <div class="welcome-state">
+        <div class="welcome-icon">◈</div>
+        <h2 class="welcome-title">Agent IA prêt</h2>
+        <p class="welcome-desc">Posez vos questions techniques ou demandez de l'aide sur votre code.</p>
+
+        <div class="suggestions-grid">
+          @for (s of suggestions; track s) {
+            <button class="suggestion-btn" (click)="useSuggestion(s)">
+              {{ s }}
+            </button>
+          }
+        </div>
+      </div>
+    }
+
+    <!-- Messages -->
+    @for (msg of messages(); track $index) {
+      <div class="message" [class]="'message-' + msg.role">
+
+        <!-- Avatar -->
+        <div class="message-avatar" [class]="'avatar-' + msg.role">
+          {{ msg.role === 'user' ? '>' : 'AI' }}
+        </div>
+
+        <!-- Bulle -->
+        <div class="message-bubble">
+          <div class="message-content">{{ msg.content }}</div>
+          <div class="message-time text-muted text-mono">{{ getTime() }}</div>
+        </div>
+
+      </div>
+    }
+
+    <!-- Loading indicator -->
+    @if (loading()) {
+      <div class="message message-assistant">
+        <div class="message-avatar avatar-assistant">AI</div>
+        <div class="message-bubble">
+          <div class="typing-indicator">
+            <span></span><span></span><span></span>
+          </div>
+        </div>
+      </div>
+    }
+
+    <!-- Erreur -->
+    @if (error()) {
+      <div class="chat-error">
+        <span>⚠</span> {{ error() }}
+      </div>
+    }
+
+    <div #messagesEnd></div>
+  </div>
+
+  <!-- Zone de saisie -->
+  <div class="chat-input-area">
+    <div class="input-container">
+      <textarea
+        class="chat-input"
+        [(ngModel)]="input"
+        (keydown)="onKeyDown($event)"
+        placeholder="Posez votre question... (Entrée pour envoyer, Maj+Entrée pour nouvelle ligne)"
+        rows="1"
+        [disabled]="loading()"
+      ></textarea>
+      <button
+        class="send-btn"
+        [class.active]="input.trim()"
+        (click)="sendMessage()"
+        [disabled]="loading() || !input.trim()"
+      >
+        @if (loading()) {
+          <span class="spinner" style="width:16px;height:16px;border-width:1.5px"></span>
+        } @else {
+          →
+        }
+      </button>
+    </div>
+    <p class="input-hint text-muted">
+      <span class="text-mono">Entrée</span> pour envoyer ·
+      <span class="text-mono">Maj+Entrée</span> pour nouvelle ligne ·
+      {{ messages().length / 2 | number:'1.0-0' }} échanges dans cette session
+    </p>
+  </div>
+
+</div>

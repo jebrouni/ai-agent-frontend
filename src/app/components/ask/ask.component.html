@@ -1,0 +1,169 @@
+<!-- src/app/components/ask/ask.component.html -->
+<div class="ask-page fade-in">
+
+  <div class="ask-layout">
+
+    <!-- Panneau gauche — Formulaire -->
+    <div class="ask-form-panel">
+
+      <div class="panel-header">
+        <h1 class="panel-title">
+          <span class="title-icon text-accent">?</span>
+          Question technique
+        </h1>
+        <p class="panel-subtitle">Posez n'importe quelle question de développement</p>
+      </div>
+
+      <!-- Exemples -->
+      <div class="examples-section">
+        <div class="examples-label">Exemples :</div>
+        <div class="examples-list">
+          @for (example of examples; track example) {
+            <button class="example-btn" (click)="useExample(example)">
+              {{ example }}
+            </button>
+          }
+        </div>
+      </div>
+
+      <!-- Formulaire -->
+      <form (ngSubmit)="onSubmit()">
+
+        <!-- Question -->
+        <div class="form-group">
+          <label class="form-label">
+            <span class="text-accent">$</span> question *
+          </label>
+          <textarea
+            class="form-control question-input"
+            [(ngModel)]="question"
+            name="question"
+            placeholder="Comment implémenter le pattern Singleton thread-safe en Java ?"
+            rows="5"
+            [disabled]="loading()"
+          ></textarea>
+        </div>
+
+        <!-- Ligne : Langage + Priorité -->
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label"><span class="text-accent">$</span> langage</label>
+            <select class="form-select" [(ngModel)]="language" name="language" [disabled]="loading()">
+              @for (lang of languages; track lang.value) {
+                <option [value]="lang.value">{{ lang.label }}</option>
+              }
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label"><span class="text-accent">$</span> priorité</label>
+            <select class="form-select" [(ngModel)]="priority" name="priority" [disabled]="loading()">
+              @for (p of priorities; track p.value) {
+                <option [value]="p.value">{{ p.label }}</option>
+              }
+            </select>
+          </div>
+        </div>
+
+        <!-- Contexte -->
+        <div class="form-group">
+          <label class="form-label"><span class="text-accent">$</span> contexte (optionnel)</label>
+          <input
+            type="text"
+            class="form-control"
+            [(ngModel)]="context"
+            name="context"
+            placeholder="Spring Boot 3.2, Java 17, PostgreSQL..."
+            [disabled]="loading()"
+          />
+        </div>
+
+        <!-- Erreur -->
+        @if (error()) {
+          <div class="alert alert-error mb-2">
+            <span>⚠</span> {{ error() }}
+          </div>
+        }
+
+        <!-- Boutons -->
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary" [disabled]="loading() || !question.trim()">
+            @if (loading()) {
+              <span class="spinner"></span> Traitement...
+            } @else {
+              <span>→</span> Envoyer la question
+            }
+          </button>
+          @if (result() || question) {
+            <button type="button" class="btn btn-ghost" (click)="reset()" [disabled]="loading()">
+              ✕ Réinitialiser
+            </button>
+          }
+        </div>
+
+      </form>
+    </div>
+
+    <!-- Panneau droit — Réponse -->
+    <div class="ask-result-panel">
+
+      @if (loading()) {
+        <div class="loading-state">
+          <div class="loading-animation">
+            <div class="loading-dot"></div>
+            <div class="loading-dot"></div>
+            <div class="loading-dot"></div>
+          </div>
+          <p class="loading-text">L'agent IA analyse votre question...</p>
+          <p class="loading-sub text-muted">Cela peut prendre quelques secondes</p>
+        </div>
+      }
+
+      @if (result() && !loading()) {
+        <div class="result-container fade-in">
+
+          <!-- En-tête résultat -->
+          <div class="result-header">
+            <div class="result-meta">
+              <span class="badge" [class]="getStatusClass(result()!.status)">
+                {{ result()!.status }}
+              </span>
+              <span class="badge badge-info">{{ result()!.modelUsed }}</span>
+            </div>
+            <div class="result-stats">
+              <span class="stat-pill">⏱ {{ formatTime(result()!.processingMs) }}</span>
+              <span class="stat-pill">↑ {{ result()!.inputTokens }} tokens</span>
+              <span class="stat-pill">↓ {{ result()!.outputTokens }} tokens</span>
+            </div>
+          </div>
+
+          <!-- Contenu de la réponse -->
+          <div class="result-answer">
+            <div class="answer-toolbar">
+              <span class="answer-label text-muted text-mono">// réponse</span>
+              <button class="btn btn-ghost btn-sm" (click)="copyAnswer()">
+                ⎘ Copier
+              </button>
+            </div>
+            <div class="answer-content markdown-content">
+              {{ result()!.answer }}
+            </div>
+          </div>
+
+        </div>
+      }
+
+      @if (!result() && !loading() && !error()) {
+        <div class="empty-result">
+          <div class="empty-icon text-accent">?</div>
+          <p class="text-secondary">La réponse de l'agent apparaîtra ici.</p>
+          <p class="text-muted" style="font-size:12px">
+            Posez une question technique à gauche et cliquez "Envoyer".
+          </p>
+        </div>
+      }
+
+    </div>
+
+  </div>
+
+</div>

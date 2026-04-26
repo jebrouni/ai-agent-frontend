@@ -1,0 +1,109 @@
+<!-- src/app/components/login/login.component.html -->
+<div class="login-page">
+
+  <!-- Background grid -->
+  <div class="grid-bg"></div>
+
+  <!-- Logo & Header -->
+  <div class="login-container fade-in">
+
+    <div class="login-header">
+      <div class="logo">
+        <span class="logo-bracket">[</span>
+        <span class="logo-text">AI</span>
+        <span class="logo-bracket">]</span>
+      </div>
+      <h1 class="login-title">Enterprise AI Agent</h1>
+      <p class="login-subtitle">Authentification via Keycloak OAuth2</p>
+    </div>
+
+    <!-- Formulaire -->
+    <form class="login-form" (ngSubmit)="onSubmit()">
+
+      <!-- Username -->
+      <div class="form-group">
+        <label class="form-label">
+          <span class="label-prefix">$</span> username
+        </label>
+        <input
+          type="text"
+          class="form-control"
+          [(ngModel)]="username"
+          name="username"
+          placeholder="votre-username"
+          autocomplete="username"
+          [disabled]="loading()"
+        />
+      </div>
+
+      <!-- Password -->
+      <div class="form-group">
+        <label class="form-label">
+          <span class="label-prefix">$</span> password
+        </label>
+        <div class="input-group">
+          <input
+            [type]="showPass ? 'text' : 'password'"
+            class="form-control"
+            [(ngModel)]="password"
+            name="password"
+            placeholder="••••••••"
+            autocomplete="current-password"
+            [disabled]="loading()"
+          />
+          <button type="button" class="toggle-pass" (click)="showPass = !showPass">
+            {{ showPass ? '🙈' : '👁️' }}
+          </button>
+        </div>
+      </div>
+
+      <!-- Erreur -->
+      @if (error()) {
+        <div class="alert alert-error">
+          <span>⚠</span>
+          <span>{{ error() }}</span>
+        </div>
+      }
+
+      <!-- Submit -->
+      <button
+        type="submit"
+        class="btn btn-primary btn-full btn-lg"
+        [disabled]="loading()"
+      >
+        @if (loading()) {
+          <span class="spinner"></span>
+          Connexion en cours...
+        } @else {
+          <span>→</span>
+          Se connecter
+        }
+      </button>
+
+    </form>
+
+    <!-- Comptes démo -->
+    <div class="demo-section">
+      <p class="demo-label">Comptes de démo :</p>
+      <div class="demo-buttons">
+        <button class="demo-btn" (click)="fillDemo('user')" type="button">
+          <span class="badge badge-info">AI_USER</span>
+          user-demo
+        </button>
+        <button class="demo-btn" (click)="fillDemo('admin')" type="button">
+          <span class="badge badge-purple">AI_ADMIN</span>
+          admin-demo
+        </button>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="login-footer">
+      <span class="text-muted text-mono" style="font-size:11px">
+        Spring Boot :8080 · Keycloak :8180 · Redis :6379
+      </span>
+    </div>
+
+  </div>
+
+</div>
